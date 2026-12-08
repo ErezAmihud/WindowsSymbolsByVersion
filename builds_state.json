@@ -9872,6 +9872,12 @@
    "failures": 3,
    "last_run": "https://github.com/ErezAmihud/WindowsSymbolsByVersion/actions/runs/40981158529"
   },
+  "cfd82674-73f8-4e63-9360-7e5a45d7a687": {
+   "status": "done",
+   "title": "Feature update to Windows 10, version 22H2 (19045.7940)",
+   "build": "19045.7940",
+   "arch": "amd64"
+  },
   "cff447cf-3310-43ab-a7c7-75e58fb9f04b": {
    "status": "failed",
    "failures": 3,
