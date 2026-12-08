@@ -3708,6 +3708,12 @@
    "build": "19041.1415",
    "arch": "x86"
   },
+  "544f8fa9-77a1-4791-ada7-b7e9c05511ff": {
+   "status": "done",
+   "title": "Feature update to Windows 10, version 21H2 (19044.7940)",
+   "build": "19044.7940",
+   "arch": "x86"
+  },
   "5490ab3b-a78e-43d1-9883-fcd9ca2579ba": {
    "status": "done",
    "title": "Windows 11, version 22H2 (22621.4391)",
