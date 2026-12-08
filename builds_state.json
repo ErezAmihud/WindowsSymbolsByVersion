@@ -2978,6 +2978,12 @@
    "failures": 3,
    "last_run": "https://github.com/ErezAmihud/WindowsSymbolsByVersion/actions/runs/40910014503"
   },
+  "43f6843a-47f1-4eb9-9f83-e667b975d395": {
+   "status": "done",
+   "title": "Feature update to Windows 10, version 21H2 (19044.7940)",
+   "build": "19044.7940",
+   "arch": "amd64"
+  },
   "441a55a8-2503-448c-9768-14f925f5f8c8": {
    "status": "done",
    "title": "Feature update to Windows 10, version 1809 (17763.4499)",
