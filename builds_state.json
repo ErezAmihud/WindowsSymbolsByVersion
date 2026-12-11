@@ -4954,6 +4954,12 @@
    "build": "19044.2486",
    "arch": "x86"
   },
+  "6ca8c4f0-8237-44fb-bbf3-e932989ebd1f": {
+   "status": "done",
+   "title": "Windows 11, version 25H2 (26200.10251)",
+   "build": "26200.10251",
+   "arch": "amd64"
+  },
   "6cbc35c1-e1fc-4546-9262-bd60342bb973": {
    "status": "done",
    "title": "Feature update to Windows 10, version 22H2 (19045.4233)",
