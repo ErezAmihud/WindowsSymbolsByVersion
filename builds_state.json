@@ -8404,6 +8404,12 @@
    "build": "22631.5335",
    "arch": "amd64"
   },
+  "b1bf580f-ed4c-45c5-a757-1feb512088de": {
+   "status": "done",
+   "title": "Windows 11, version 26H1 (28000.3782)",
+   "build": "28000.3782",
+   "arch": "amd64"
+  },
   "b1dfd86a-4a85-4055-99e7-6f83d4376642": {
    "status": "done",
    "title": "Feature update to Windows 10, version 21H2 (19044.2251)",
