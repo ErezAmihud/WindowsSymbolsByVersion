@@ -6048,6 +6048,12 @@
    "build": "19044.5247",
    "arch": "x86"
   },
+  "810a97df-5b81-4ff0-8835-3b70cb44e971": {
+   "status": "done",
+   "title": "Windows 11, version 26H2 (26300.10251)",
+   "build": "26300.10251",
+   "arch": "amd64"
+  },
   "814acacb-6203-4083-b0f0-21746910e3a9": {
    "status": "done",
    "title": "Feature update to Windows 10, version 1809 (17763.9376)",
