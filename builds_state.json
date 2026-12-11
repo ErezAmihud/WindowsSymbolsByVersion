@@ -235,6 +235,12 @@
    "build": "25398.1965",
    "arch": "amd64"
   },
+  "04a41f5d-788d-4c7c-90b6-ac2539c7d21d": {
+   "status": "done",
+   "title": "Feature update to Microsoft server operating system, version 21H2 (20348.6019)",
+   "build": "20348.6019",
+   "arch": "amd64"
+  },
   "04e76108-ab0d-45ff-baf1-32f7313c9f32": {
    "status": "done",
    "title": "Feature update to Windows 10, version 21H2 (19044.2075)",
