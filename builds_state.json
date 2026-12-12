@@ -5751,6 +5751,12 @@
    "build": "19041.1165",
    "arch": "amd64"
   },
+  "7c152129-a98d-4a50-b0db-b1e8b3d93ab9": {
+   "status": "done",
+   "title": "Feature update to Windows 10, version 22H2 (19045.7943)",
+   "build": "19045.7943",
+   "arch": "x86"
+  },
   "7c18e092-7d78-4f95-b5f7-b0c2987c62a4": {
    "status": "failed",
    "failures": 3,
