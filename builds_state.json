@@ -7810,6 +7810,12 @@
    "build": "19043.2364",
    "arch": "x86"
   },
+  "a6bcbeb7-f8b5-434c-a241-e582334d25fe": {
+   "status": "done",
+   "title": "Update for Windows 11 (26300.10253)",
+   "build": "26300.10253",
+   "arch": "amd64"
+  },
   "a6c7fcec-6729-4c57-a0f3-16726ede16af": {
    "status": "done",
    "title": "Feature update to Windows 10, version 1809 (17763.4131)",
