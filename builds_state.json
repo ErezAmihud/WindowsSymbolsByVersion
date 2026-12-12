@@ -765,6 +765,12 @@
    "failures": 3,
    "last_run": "https://github.com/ErezAmihud/WindowsSymbolsByVersion/actions/runs/40903185618"
   },
+  "0fcd94fe-c49d-491e-973c-15c50760d735": {
+   "status": "done",
+   "title": "Windows 11, version 26H1 (28000.3784)",
+   "build": "28000.3784",
+   "arch": "amd64"
+  },
   "0fd55fe1-1306-48dc-b051-1fd2ebcfc0cb": {
    "status": "done",
    "title": "Windows 11, version 22H2 (22621.3235)",
