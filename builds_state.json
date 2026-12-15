@@ -8765,6 +8765,12 @@
    "build": "26200.8457",
    "arch": "amd64"
   },
+  "b7ecd7ba-2add-4113-9f05-6dafe25773b2": {
+   "status": "done",
+   "title": "Windows 11, version 26H2 (26300.9168)",
+   "build": "26300.9168",
+   "arch": "amd64"
+  },
   "b81608e0-6b51-4771-affc-ce14dba2ca83": {
    "status": "done",
    "title": "Windows 11, version 23H2 (22631.4037)",
