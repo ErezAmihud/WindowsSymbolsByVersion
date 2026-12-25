@@ -1,0 +1,141 @@
+# Progress (updated 2026-10-27)
+
+## Done
+- [x] Repo description updated
+- [x] Topics: 17 of 20 (added volatility, ida-pro, ghidra on top of the original 14 suggestions)
+- [x] PyPI version badge in README (PR #37). Downloads badge dropped: only 13/month, weak social proof.
+      Check downloads at https://pypistats.org/packages/winsyms or https://pepy.tech/projects/winsyms
+- [x] GitHub Release `winsyms v0.1.0` on tag `cli-v0.1.0`
+- [x] Demo GIF at top of README (PR #38). Regenerate: `vhs assets/demo.tape`, then the ffmpeg
+      shrink command in the tape header
+- [x] Social preview image made: `assets/social-preview.png` (regenerate: `assets/social_preview.py`)
+- [x] Volatility 3 integration in the CLI: `winsyms volatility <build>` builds ISF tables offline-ready
+      (PR #39, branch `cli-volatility-isf`)
+
+## Still to do
+- [X] **Upload the social preview** (manual, no API): Settings → General → Social preview → Edit
+- [ ] **Merge PR #39 (Volatility), then release winsyms 0.2.0**: bump `version` in `cli/pyproject.toml`
+      and `cli/src/winsyms/__init__.py`, push tag `cli-v0.2.0`
+- [ ] **Test `winsyms volatility` against a real memory dump**: verified only via Volatility's own
+      symbol lookup (offline, network blocked), not a full `vol -f <dump> windows.info` run
+- [ ] **Rest of section 4**: WinDbg `.sympath` helper, Ghidra/IDA script that fetches PDBs by build,
+      MemProcFS
+- [ ] **Volatility upstream**: docs link or PR to volatility3 about offline symbol tables; answer
+      "unable to find symbols" issues on their tracker pointing at `winsyms volatility`
+- [ ] **Blog post** (section 5): "How to get Windows debug symbols on an airgapped machine", put it
+      in `docs/` and cross-post to dev.to/Medium. Can now include the Volatility angle
+- [ ] **Outreach** (section 2), all in one week after the blog post is out: Reddit, Show HN,
+      Twitter/Mastodon, Discord/Slack, Stack Overflow answers
+- [ ] **Awesome-list PRs** (section 3)
+- [ ] Delete `release-notes-v0.1.0.md` (already published)
+
+## Environment notes (this machine)
+- `bash` on PATH is WSL's `C:\Windows\System32\bash.exe`, not Git Bash. Tools that spawn plain
+  `bash` (e.g. vhs) run inside WSL and can't see Windows tools; the demo tape uses pwsh instead.
+- `tests/test_cli.py` fails on Windows (CRLF fixtures, `/bin/sh` fake pdblister); passes on Linux CI.
+- Installed for the demo: vhs, ttyd (winget), winsyms (`uv tool`), pdblister.exe v1.2.1 in
+  `~/.local/bin`.
+
+---
+
+# Original plan
+
+● Here's where the repo stands now: 3 stars, 0 forks, almost no outside traffic. The referrers last period were 3 visits
+  from your own site, 1 from Google and 1 from DuckDuckGo. Nobody is reaching the repo, so getting found is the first
+  thing to fix. Polish comes after.
+
+  The README is already good. It explains the problem (airgapped machines) up front. What's weak is the metadata people
+  see before they click.
+
+  1. Quick fixes on the repo itself (about 15 minutes)
+
+  The description right now is "Mapping of windows symbols, build to manifest". It names no problem and no keywords
+  people search for. Suggested replacement:
+
+  gh repo edit ErezAmihud/WindowsSymbolsByVersion \
+    --description "Get PDB debug symbols for any Windows build by version number — works offline/airgapped. Pre-computed
+  symchk manifests for every public build."
+
+  Topics: you have 3, and GitHub allows 20. Topics are how people find repos through GitHub search and topic pages:
+
+  gh repo edit ErezAmihud/WindowsSymbolsByVersion \
+    --add-topic pdb --add-topic debug-symbols --add-topic symchk --add-topic symbol-server \
+    --add-topic reverse-engineering --add-topic malware-analysis --add-topic memory-forensics \
+    --add-topic dfir --add-topic volatility --add-topic kernel-debugging --add-topic airgapped \
+    --add-topic windows-internals --add-topic ida-pro --add-topic ghidra
+
+  Other items:
+  - Make a GitHub Release (v0.1.0, to match the winsyms version on PyPI). Repos with no release look abandoned, and
+    watchers get notified about releases.
+  - Social preview image (Settings → Social preview). This is what shows when the link is shared on Twitter, Discord or
+    Slack. Use something simple: 26100.1297 → ntoskrnl.pdb, win32k.pdb ….
+  - Put a short demo GIF of winsyms get at the top of the README. Tools like asciinema or vhs can record one. A 5-second
+    clip converts visitors better than text.
+  - Add PyPI badges (version, downloads) next to the "builds analyzed" badge. A large build count is your best social
+    proof, so make it prominent.
+
+  2. Go where your users already are
+
+  Your audience is reverse engineers, DFIR and memory-forensics people, and kernel and driver developers. They gather in
+  a few specific places:
+
+  ┌─────────────────────────────────────────┬───────────────────────────────────────────────────────────────────────┐
+  │                 Channel                 │                                 Angle                                 │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+  │ r/ReverseEngineering,                   │ "I precomputed PDB manifests for every Windows build so you can get   │
+  │ r/computerforensics, r/blueteamsec,     │ symbols on airgapped machines"                                        │
+  │ r/netsec                                │                                                                       │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+  │ Hacker News (Show HN)                   │ Same pitch. Post Tue–Thu morning US time                              │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+  │ Twitter/X and Mastodon                  │ Post the demo GIF and tag #DFIR #reversing                            │
+  │ (infosec.exchange)                      │                                                                       │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+  │ Volatility, OALabs, Open Source DFIR    │ Answer questions where symbols for an offline image are the blocker   │
+  │ and RE Discord/Slack servers            │                                                                       │
+  ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+  │                                         │ Find existing questions like "symchk offline", "download PDB without  │
+  │ Stack Overflow / Super User             │ internet" or "symbols for a specific Windows build", and answer them  │
+  │                                         │ with your tool                                                        │
+  └─────────────────────────────────────────┴───────────────────────────────────────────────────────────────────────┘
+
+  The last one is slow but compounds: those answers keep sending traffic for years.
+
+  3. Get listed on curated lists
+
+  Open PRs that add the repo to:
+  - awesome-reversing, awesome-malware-analysis, awesome-forensics, awesome-incident-response, awesome-memory-forensics
+  - awesome-windows-kernel and other Windows-internals lists
+
+  These are often the largest long-term referrers for niche tools.
+
+  4. Integrate with tools people already use
+
+  This is the biggest lever. The current working directory is Volatility3AllSymbols, which is presumably where you're
+  heading anyway. Volatility 3 needs ISF symbol tables for each kernel build, and missing symbols in offline or
+  airgapped labs is a well-known complaint. If you publish ready-made ISF packs from your manifests:
+  - Contribute a docs link or PR upstream to the Volatility 3 project
+  - Every "unable to find symbols" issue on their tracker becomes a place to point people to your tool
+
+  Similar small integrations would work for WinDbg (a .sympath helper), Ghidra and IDA (a script that fetches PDBs by
+  build), and MemProcFS.
+
+  5. Write one solid blog post
+
+  Something like "How to get Windows debug symbols on an airgapped machine". Explain the problem, why symchk normally
+  needs the target's files, and how you solved it with uupdump, WIM parsing and GitHub Actions. Post it on dev.to or
+  Medium, link it from Reddit and HN, and include it in your mkdocs site so it ranks in search. Technical write-ups
+  about how something works get shared more than tool announcements do.
+
+  Suggested order
+
+  1. Do section 1 today.
+  2. Make the release and the demo GIF.
+  3. Write the blog post.
+  4. Do the Reddit, HN and social posts in the same week, so the traffic spike lands on a polished repo.
+  5. Send the awesome-list PRs.
+  6. Build the Volatility integration as the long-term growth engine.
+
+  I can run the gh repo edit commands, draft the release notes, or write the blog post or Show HN text. Which would you
+  like?
+
