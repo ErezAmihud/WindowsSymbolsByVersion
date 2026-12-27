@@ -1,6 +1,6 @@
 # Enforced locally (`pre-commit install`) and in CI (.github/workflows/lint.yml).
 # Generated data dirs are excluded globally so hooks only see real source.
-exclude: '^(manifests/|graphify-out/|\.tokensave/|builds_state\.json$)'
+exclude: '^(manifests/|volatility-symbols/|graphify-out/|\.tokensave/|builds_state\.json$)'
 
 repos:
   # Python: lint (ruff)

@@ -6,18 +6,9 @@ from the build's files.json ({path, pdb, guid} records captured at
 generation time).
 """
 
-import requests
+from winsyms.net import fetch
 
 SYSTEM32_PREFIX = "windows/system32/"
-
-
-def _fetch(url):
-    try:
-        resp = requests.get(url, timeout=120)
-        resp.raise_for_status()
-        return resp
-    except requests.RequestException as e:
-        raise SystemExit(f"error: failed to download {url}: {e}") from e
 
 
 def _normalize(path):
@@ -31,7 +22,7 @@ def build_manifest(entry, path_prefix=None):
     is matched case-insensitively against each binary's path inside the image.
     """
     if path_prefix is None:
-        return _fetch(entry["manifest"]).text
+        return fetch(entry["manifest"]).text
 
     if "files" not in entry:
         raise SystemExit(
@@ -41,7 +32,7 @@ def build_manifest(entry, path_prefix=None):
         )
 
     prefix = _normalize(path_prefix)
-    files = _fetch(entry["files"]).json()
+    files = fetch(entry["files"]).json()
     lines = sorted(
         {f"{f['pdb']},{f['guid']},1" for f in files if _normalize(f["path"]).startswith(prefix)}
     )

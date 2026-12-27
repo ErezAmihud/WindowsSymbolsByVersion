@@ -1,0 +1,114 @@
+name: Publish Volatility symbols
+# Converts PDBs that aren't published yet and commits them to volatility-symbols/,
+# which people browse and `winsyms volatility` downloads from.
+# See code/volatility_symbols.py.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Convert only the first N new PDBs (trial run)
+        required: false
+        type: string
+  schedule:
+    - cron: '30 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: volatility-symbols
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /cli/
+            /code/
+            /volatility-symbols/index.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install ./cli
+      - id: plan
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          shards=$(python code/volatility_symbols.py plan --out plan.json ${LIMIT:+--limit "$LIMIT"})
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan
+          path: plan.json
+
+  convert:
+    needs: plan
+    if: ${{ needs.plan.outputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            cli
+            code
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install "./cli[volatility]"
+      - name: Install pdblister
+        run: |
+          gh release download v1.2.1 -R ErezAmihud/pdblister --pattern pdblister-x86_64-unknown-linux-gnu.tar.gz
+          echo "b6ed7fd2d06b52ed2ab27d4707e85e68151894e043956cdc3c18a1db7c689af1  pdblister-x86_64-unknown-linux-gnu.tar.gz" | sha256sum --check
+          tar -xzf pdblister-x86_64-unknown-linux-gnu.tar.gz
+      - uses: actions/download-artifact@v8
+        with:
+          name: plan
+      - run: python code/volatility_symbols.py convert --plan plan.json --shard ${{ matrix.shard }} --out dist --pdblister ./pdblister
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shard-${{ matrix.shard }}
+          path: dist/
+          overwrite: true
+
+  publish:
+    needs: [plan, convert]
+    # A failed shard is picked up by the next run; publish what did convert
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Mutex Action
+        uses: ben-z/gh-action-mutex@v1.0.0-alpha.10
+      # The mutex is held from here on, so nothing else commits before we do
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install ./cli
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: shard-*
+          path: ${{ runner.temp }}/new
+          merge-multiple: true
+      - run: python code/volatility_symbols.py publish --new "$RUNNER_TEMP/new"
+      - uses: EndBug/add-and-commit@v10
+        with:
+          add: volatility-symbols
+          message: Automated commit, add Volatility symbols

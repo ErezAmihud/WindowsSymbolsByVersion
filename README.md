@@ -54,18 +54,20 @@ A machine-readable index of every processed build is at
 
 Volatility needs an ISF symbol table matching the exact kernel in a memory
 image, and downloads it from Microsoft when it's missing — which fails on an
-airgapped forensics box. `winsyms` can build those tables ahead of time on a
-connected machine:
+airgapped forensics box. **[`volatility-symbols/`](volatility-symbols/) has them
+ready-made** for every Windows build in the index: click the files of your
+build, or get the whole directory.
+
+Or from the command line:
 
 ```console
-$ pip install "winsyms[volatility]"
-$ winsyms volatility 26100.1297 --out vol-symbols
+$ pip install winsyms
+$ winsyms volatility --out vol-symbols              # every build; add e.g. 26100.1297 for just one
 $ vol -s vol-symbols -f memory.raw windows.pslist   # copy vol-symbols over first
 ```
 
-This converts the kernel (`ntkrnlmp`/`ntkrpamp`), `tcpip` (for
-`windows.netscan`) and `win32k*` PDBs. Run it once per build you expect to
-see; existing tables are skipped, so one directory can cover many builds.
+Need another PDB, such as `ntdll`? See
+[the CLI docs](cli/README.md#volatility-3).
 
 ## How it works
 
