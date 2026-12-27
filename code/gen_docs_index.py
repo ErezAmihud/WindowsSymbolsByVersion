@@ -7,6 +7,9 @@ Generates:
                `files` (the per-build path data used by the winsyms CLI for
                scope filtering) is only present for builds processed after
                the pipeline started recording binary paths.
+  volatility.json - the unique Volatility-relevant PDBs of all builds, so
+               `winsyms volatility` needn't download every manifest:
+               {builds, pdbs: [{pdb, guid, arch: [...]}, ...]}
   badge.json - shields.io endpoint-badge schema, "<analyzed>/<available>"
                builds; powers the badge embedded in README.md and
                cli/README.md (the latter renders on the PyPI page too, so
@@ -15,6 +18,7 @@ Generates:
 
 import json
 import os.path
+import re
 import sys
 
 import mkdocs_gen_files
@@ -31,6 +35,15 @@ BLOB_BASE = "https://github.com/ErezAmihud/WindowsSymbolsByVersion/blob/main/man
 RAW_BASE = "https://raw.githubusercontent.com/ErezAmihud/WindowsSymbolsByVersion/main/manifests"
 
 GROUPS = ["Windows 11", "Windows 10", "Windows Server", "Azure Stack HCI", "Other"]
+
+# Keep in sync with VOLATILITY_PDBS in cli/src/winsyms/volatility.py (a test
+# enforces it); the site build doesn't install the CLI, so it can't import it.
+VOLATILITY_PDBS = (
+    "ntkrnlmp.pdb",
+    "ntkrpamp.pdb",
+    "tcpip.pdb",
+    "cryptdll.pdb",
+)
 
 HEADER = """\
 # Windows Versions
@@ -71,6 +84,24 @@ def count_available():
     processing gate.
     """
     return sum(1 for build in listid() if is_wanted(build, processed=set()))
+
+
+def volatility_index(done, manifests_dir="manifests"):
+    # One regex pass per file: splitting >1 GB of manifests into lines is slow
+    names = "|".join(re.escape(n) for n in VOLATILITY_PDBS)
+    pattern = re.compile(rf"^({names}),([0-9a-f]{{33,}}),", re.IGNORECASE | re.MULTILINE)
+    arches = {}
+    for e in done:
+        with open(f"{manifests_dir}/{e['uuid']}.manifest", encoding="utf-8", errors="replace") as f:
+            for ref in pattern.findall(f.read()):
+                arches.setdefault(ref, set()).add(e["arch"])
+    return {
+        "builds": len(done),
+        "pdbs": [
+            {"pdb": pdb, "guid": guid, "arch": sorted(arch)}
+            for (pdb, guid), arch in sorted(arches.items())
+        ],
+    }
 
 
 def main():
@@ -116,6 +147,9 @@ def main():
 
     with mkdocs_gen_files.open("index.json", "w") as f:
         json.dump([index_entry(e) for e in done], f, indent=1)
+
+    with mkdocs_gen_files.open("volatility.json", "w") as f:
+        json.dump(volatility_index(done), f)
 
     try:
         available = count_available()

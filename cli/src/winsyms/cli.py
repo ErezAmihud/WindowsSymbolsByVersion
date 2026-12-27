@@ -1,9 +1,10 @@
 """winsyms - download the public PDB symbols of a specific Windows release."""
 
 import argparse
+import os
 import sys
 
-from winsyms import __version__, index, manifest, pdblister
+from winsyms import __version__, index, manifest, pdblister, prebuilt, volatility
 
 DEFAULT_SERVER = "https://msdl.microsoft.com/download/symbols"
 
@@ -88,6 +89,94 @@ def cmd_get(args):
     print(f"symbols downloaded to {out_dir}")
 
 
+def _volatility_refs(args, extra):
+    """The PDBs to convert: the default set plus extra, of one build or of all."""
+    if args.query is not None:
+        entry = _resolve_one(args)
+        print(
+            f"selected: {entry['title']} [{entry['arch']}] ({entry['uuid']})",
+            file=sys.stderr,
+        )
+        # The full manifest, not files.json, so this works for pre-path-data builds too
+        text = manifest.build_manifest(entry, None)
+        return volatility.select(text, [*volatility.VOLATILITY_PDBS, *extra])
+
+    if args.index:
+        raise SystemExit("error: --index only applies when a build is named")
+    published = volatility.load_all()
+    refs = volatility.select_all(published, args.arch)
+    if extra:
+        entries = [e for e in index.load_index() if args.arch in (None, e["arch"])]
+        print(
+            f"looking up {', '.join(extra)} in {len(entries)} manifests (a few minutes)...",
+            file=sys.stderr,
+        )
+        refs += volatility.scan_builds(
+            entries, extra, fetch=lambda entry: manifest.build_manifest(entry, None)
+        )
+    print(
+        f"selected: all {published['builds']} builds, {len(refs)} unique symbol files",
+        file=sys.stderr,
+    )
+    return refs
+
+
+def _extra_pdbs(names):
+    """Normalize --pdb values: "ntdll" and "ntdll.pdb" both work, defaults are dropped."""
+    lowered = [n.lower() for n in names or []]
+    full = [n if n.endswith(".pdb") else n + ".pdb" for n in lowered]
+    return [n for n in dict.fromkeys(full) if n not in volatility.VOLATILITY_PDBS]
+
+
+def _convert_locally(refs, args, report):
+    print(
+        f"{len(refs)} symbol files to convert on this machine (up to a minute each); "
+        "stop any time and rerun to continue",
+        file=sys.stderr,
+    )
+    volatility.require_volatility()
+    binary = pdblister.find_pdblister(args.pdblister)
+    volatility.build_pack(
+        refs,
+        args.out,
+        download=lambda text, store: pdblister.run_download(binary, text, store, args.server),
+        convert=volatility.convert_with_volatility,
+        jobs=args.jobs,
+        report=report,
+    )
+
+
+def cmd_volatility(args):
+    extra = _extra_pdbs(args.pdb)
+    refs = _volatility_refs(args, extra)
+    # Checked before the long run, so a typo doesn't surface hours later
+    unknown = set(extra) - {r.name.lower() for r in refs}
+    if unknown:
+        raise SystemExit(f"error: {', '.join(sorted(unknown))} not found in the selected build(s)")
+    if not refs:
+        raise SystemExit("error: no Volatility symbol files found for this selection")
+
+    report = volatility.Report()
+    if not args.convert:
+        refs = prebuilt.download(prebuilt.load(), refs, args.out, report)
+    if refs:
+        _convert_locally(refs, args, report)
+
+    for ref in report.missing:
+        print(f"warning: {ref.name} ({ref.key}) is not on the symbol server", file=sys.stderr)
+    print(
+        f"{len(report.downloaded)} downloaded, {len(report.converted)} converted, "
+        f"{len(report.existing)} already present, "
+        f"{len(report.missing)} not public, {len(report.unsupported)} not supported by "
+        f"volatility3, {len(report.failed)} failed -> {args.out}"
+    )
+    usable = report.downloaded or report.converted or report.existing
+    if usable:
+        print(f"use with: vol -s {args.out} -f <memory image> windows.info")
+    if report.failed or not usable:
+        raise SystemExit(1)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="winsyms",
@@ -143,6 +232,60 @@ def main(argv=None):
     )
     _add_index_args(p_get)
     p_get.set_defaults(func=cmd_get)
+
+    p_vol = sub.add_parser(
+        "volatility",
+        help="get Volatility 3 symbol tables (ISF) for every build, or just one",
+        description="Download ready-made Volatility 3 symbol tables of the kernel, tcpip "
+        "and cryptdll of every known build (or only the one you name), for `vol -s DIR`. "
+        "Rerun to resume or to add new builds. Run it on a connected machine and copy DIR "
+        "to an airgapped one. Tables that aren't published, such as --pdb extras, are "
+        "converted on this machine, which needs pdblister and "
+        'pip install "winsyms[volatility]".',
+    )
+    p_vol.add_argument(
+        "query",
+        nargs="?",
+        help="only this build: uuid, build number (e.g. 26100.1297) or title substring "
+        "(default: all builds)",
+    )
+    p_vol.add_argument(
+        "--out",
+        metavar="DIR",
+        default="volatility-symbols",
+        help="symbols directory to create or extend (default: ./volatility-symbols)",
+    )
+    p_vol.add_argument(
+        "--pdb",
+        action="append",
+        metavar="NAME",
+        help="also convert this pdb, e.g. ntdll (repeatable; always included: "
+        f"{', '.join(volatility.VOLATILITY_PDBS)})",
+    )
+    p_vol.add_argument(
+        "--server",
+        default=DEFAULT_SERVER,
+        help=f"symbol server URL (default: {DEFAULT_SERVER})",
+    )
+    p_vol.add_argument(
+        "--pdblister",
+        metavar="PATH",
+        help="pdblister binary (default: $WINSYMS_PDBLISTER or PATH lookup)",
+    )
+    p_vol.add_argument(
+        "--convert",
+        action="store_true",
+        help="convert everything on this machine instead of downloading ready-made tables",
+    )
+    p_vol.add_argument(
+        "--jobs",
+        type=int,
+        default=os.cpu_count() or 1,
+        metavar="N",
+        help="parallel conversions (default: number of CPUs)",
+    )
+    _add_index_args(p_vol)
+    p_vol.set_defaults(func=cmd_volatility)
 
     args = parser.parse_args(argv)
     try:
